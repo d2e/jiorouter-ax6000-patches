@@ -1,0 +1,28 @@
+#!/bin/sh
+set -eu
+
+if [ $# -lt 1 ]; then
+	echo "Usage: $0 /path/to/openwrt [--full-config]" >&2
+	exit 1
+fi
+
+OPENWRT_DIR="$1"
+MODE="${2:-}"
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+
+ATH11K_DST="$OPENWRT_DIR/package/kernel/mac80211/patches/ath11k"
+if [ ! -d "$ATH11K_DST" ]; then
+	echo "Error: $ATH11K_DST does not exist" >&2
+	exit 1
+fi
+
+cp -v "$REPO_DIR"/patches/package/kernel/mac80211/patches/ath11k/*.patch "$ATH11K_DST/"
+
+if [ "$MODE" = "--full-config" ]; then
+	cp "$REPO_DIR/config/qualcomm.diffconfig" "$OPENWRT_DIR/.config"
+else
+	cat "$REPO_DIR/config/memory-bundle.diffconfig" >> "$OPENWRT_DIR/.config"
+fi
+
+make -C "$OPENWRT_DIR" defconfig
