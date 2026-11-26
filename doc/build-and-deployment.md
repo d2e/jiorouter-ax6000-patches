@@ -1,4 +1,18 @@
-# Build & Deployment Guide
+# Build, Deployment & Observability Pipeline
+
+## Pipeline Overview
+
+```mermaid
+flowchart LR
+    A["1. Patch & Config (scripts/apply.sh)"] --> B["2. Build & Manifest Gate (make)"]
+    B --> C["3. Stage & Integrity Gate (SHA-256 + sysupgrade -T)"]
+    C --> D["4. Flash & Reboot (sysupgrade)"]
+    D --> E["5. Post-Flash & Telemetry (scripts/observe.sh)"]
+
+    B -. checks .-> B1["dp.h ring macros + .manifest packages"]
+    C -. checks .-> C1["Remote SHA-256 match + tar integrity"]
+    E -. monitors .-> E1["MemAvailable, SUnreclaim Slab, /dev/zram0, /dev/net/tun, iwinfo, dmesg"]
+```
 
 ## 1. Apply Patches & Config to OpenWrt
 
@@ -53,9 +67,22 @@ Once `sysupgrade -T` succeeds, flash (preserving existing configuration):
 ssh root@192.168.1.1 "sysupgrade /tmp/openwrt-jidu6j11-sysupgrade.bin"
 ```
 
-## 4. Post-Flash Verification
+## 4. Post-Flash Verification & Continuous Observability
 
-After the router finishes rebooting:
+Use the included telemetry script against the router (`root@192.168.1.1` by default):
+
+```sh
+./scripts/observe.sh root@192.168.1.1
+```
+
+It reports:
+- **System & Uptime:** kernel version, uptime, load average
+- **Memory & Slab:** `MemTotal`, `MemFree`, `MemAvailable`, `Slab`, `SUnreclaim`, `AnonPages`, `Cached`, `VmallocUsed`
+- **ZRAM Swap:** `/proc/swaps` (`Size` and `Used` on `/dev/zram0`)
+- **Modules & Packages:** `/dev/net/tun`, `tun.ko`, `lsmod` (`tun`, `zram`, `zsmalloc`, `ath11k*`), `apk list -I`
+- **Wi-Fi & Errors:** `iwinfo` link rates/signal, top 10 process RSS, and `dmesg` OOM/`ath11k` fault lines
+
+Or run a quick manual check:
 
 ```sh
 ssh root@192.168.1.1 "
@@ -68,7 +95,18 @@ ssh root@192.168.1.1 "
 "
 ```
 
-To install Tailscale afterward:
+### Continuous Baseline Watch (Optional)
+To sample `MemAvailable`, `SUnreclaim`, and `zram` swap over time from your host:
+
+```sh
+while true; do
+  date -Iseconds
+  ssh root@192.168.1.1 "grep -E 'MemAvailable|MemFree|SUnreclaim|SwapFree' /proc/meminfo"
+  sleep 300
+done
+```
+
+### Installing Tailscale After Verification
 
 ```sh
 ssh root@192.168.1.1 "apk update && apk add tailscale && service tailscale enable && service tailscale start && tailscale up"

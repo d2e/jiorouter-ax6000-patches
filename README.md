@@ -11,6 +11,7 @@ Standalone kernel patches, config fragments, and deployment helper for **JioRout
 | **Memory & VPN config fragment** | [`config/memory-bundle.diffconfig`](config/memory-bundle.diffconfig) | Enables `kmod-tun` (`tun.ko` for Tailscale/OpenVPN), `kmod-zram`, and `zram-swap` | Package options in OpenWrt (disabled by default) |
 | **Full device diffconfig** | [`config/qualcomm.diffconfig`](config/qualcomm.diffconfig) | Complete `qualcommbe/ipq95xx` `jidu6j11` profile (`wpad-mesh-mbedtls`, `BBR`, `CAKE`, `kmod-tun`, `zram-swap`) | Device support in OpenWrt PR [#26498](https://github.com/openwrt/openwrt/pull/26498) (`OPEN`) |
 | **Apply script** | [`scripts/apply.sh`](scripts/apply.sh) | Copies patches into an OpenWrt tree, appends config, and runs `make defconfig` | — |
+| **Observability script** | [`scripts/observe.sh`](scripts/observe.sh) | Collects live router memory, slab, zram, `tun`, Wi-Fi, RSS, and `dmesg` health over SSH | — |
 
 ## Test Results (`JioRouter AX6000 JIDU6J11`)
 
