@@ -12,12 +12,19 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
 
 ATH11K_DST="$OPENWRT_DIR/package/kernel/mac80211/patches/ath11k"
+QUALCOMMBE_DST="$OPENWRT_DIR/target/linux/qualcommbe/patches-6.18"
+
 if [ ! -d "$ATH11K_DST" ]; then
 	echo "Error: $ATH11K_DST does not exist" >&2
 	exit 1
 fi
+if [ ! -d "$QUALCOMMBE_DST" ]; then
+	echo "Error: $QUALCOMMBE_DST does not exist" >&2
+	exit 1
+fi
 
 cp -v "$REPO_DIR"/patches/package/kernel/mac80211/patches/ath11k/*.patch "$ATH11K_DST/"
+cp -v "$REPO_DIR"/patches/target/linux/qualcommbe/patches-6.18/*.patch "$QUALCOMMBE_DST/"
 
 if [ "$MODE" = "--full-config" ]; then
 	cp "$REPO_DIR/config/qualcomm.diffconfig" "$OPENWRT_DIR/.config"

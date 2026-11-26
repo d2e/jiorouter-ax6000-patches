@@ -15,13 +15,15 @@ flowchart TD
 
     WIFI --> P999["Patch 999: dp.h Ring Reduction (2048 RXDMA / 256-512 Monitor)"]
     P999 --> P961["Patch 961: alloc_skb kmalloc in dp_rx.c + ce.c"]
-    P961 --> SLAB["SUnreclaim Slab: 73.2 MiB (-55.2 MiB vs unpatched rings)"]
+    P961 --> SLAB["SUnreclaim Slab: 73.2 MiB (-55.2 MiB vs baseline)"]
+    WIFI --> P9928["Patch 9928: Spread ath11k_ahb DP IRQs across CPU0-3"]
 
+    KERNEL --> EDMA["Patches 0368/0370/0371: Spread EDMA RX+TX IRQs across CPU0-3"]
     KERNEL --> TUN["kmod-tun: /dev/net/tun (53 KiB module)"]
     TUN <--> USER
 
     USER --> ZRAM["zram-swap + zsmalloc: /dev/zram0 (215 MiB compressed swap)"]
-    LINUX --> AVAIL["190.8 MiB MemAvailable (+55.6 MiB gained)"]
+    LINUX --> AVAIL["190-200 MiB MemAvailable (+55.6 to +66.3 MiB gained)"]
 ```
 
 ### 2. RX Buffer Allocation: Stock vs. PR #24254 vs. This Bundle (`961 + 999`)
@@ -99,11 +101,26 @@ When `961` allocates pre-filled RXDMA and monitor status buffers from `kmalloc` 
 
 ---
 
-## 4. Upstream Status Summary
+## 4. `9928` (AHB `ath11k` DP IRQ Spreading) & EDMA `0368` / `0370` / `0371`
+
+- **`9928-wifi-ath11k-spread-the-DP-ring-interrupts-of-an-AHB-device-over-the-CPUs.patch`** (`drivers/net/wireless/ath/ath11k/ahb.c`, from OpenWrt PR [#26075](https://github.com/openwrt/openwrt/pull/26075)):
+  - Maps AHB `reo2host-destination-ring1..4` and `wbm2host-tx-completions-ring1..3` IRQs across `CPU0–3` via `irq_set_affinity_and_hint()` while keeping Copy Engine (`ce*`) IRQs on CPU 0 as firmware requires.
+- **`0368-net-ethernet-qualcomm-edma-spread-Rx-ring-interrupts-over-cores.patch`** (`drivers/net/ethernet/qualcomm/ppe/edma.c`):
+  - Pins each `rxdesc_*` IRQ (`intr_rx[i]`) to `cpumask_of(i % num_possible_cpus())` and clears the hint on teardown.
+- **`0370-net-ethernet-qualcomm-edma-wake-the-Tx-queue-of-the-completed-ring.patch`** (`drivers/net/ethernet/qualcomm/ppe/edma_tx.c`):
+  - Fixes `edma_tx_complete()` to wake `(txcmpl_ring - edma_ctx->txcmpl_rings) % num_possible_cpus()` instead of `smp_processor_id()`, preventing TX queue stalls when completions run on another core.
+- **`0371-net-ethernet-qualcomm-edma-spread-Tx-completion-ring-interrupts-over-cores.patch`** (`drivers/net/ethernet/qualcomm/ppe/edma.c`):
+  - Companion patch pinning each `txcmpl_*` IRQ (`intr_txcmpl[i]`) to `cpumask_of(i % num_possible_cpus())` so both RX and TX Ethernet interrupts balance across `CPU0–3`.
+
+---
+
+## 5. Upstream Status Summary
 
 | Item | Main OpenWrt (`openwrt/openwrt`) | Downstream (`SahilB69/jidu6j11-openwrt`) |
 | :--- | :--- | :--- |
 | JioRouter AX6000 (`JIDU6J11`) + `fw-memory-mode = <2>` | PR [#26498](https://github.com/openwrt/openwrt/pull/26498) (`OPEN`) | Included |
 | `961` (`kmalloc` RX skbs) | PR [#24713](https://github.com/openwrt/openwrt/pull/24713) (`OPEN`) | Uses `954` + `955` (PR [#24254](https://github.com/openwrt/openwrt/pull/24254)) instead |
+| `9928` (`ath11k_ahb` IRQ spreading) | PR [#26075](https://github.com/openwrt/openwrt/pull/26075) (`OPEN`) | Not included |
 | `999` (ring size reduction) | Not upstream (downstream 512 MiB tuning) | Included |
+| `0368` + `0370` (EDMA RX IRQ & TX wake) | Not upstream yet | Included (`0371` TX IRQ spread is local) |
 | `zram-swap` + `kmod-tun` | Available in tree, off by default | Enabled in `config/extra-packages.txt` |

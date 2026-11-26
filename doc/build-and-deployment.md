@@ -26,12 +26,14 @@ Use the helper script:
 ./scripts/apply.sh /path/to/openwrt --full-config
 ```
 
-If `build_dir` already had `mac80211` unpacked from an earlier build, clean and re-prepare `mac80211` so `999-ath11k-reduce-rx-monitor-rings.patch` is applied:
+If `build_dir` already had `mac80211` or `linux` unpacked from an earlier build, clean and re-prepare both so `9928`, `999`, and `0368/0370/0371` are applied:
 
 ```sh
 cd /path/to/openwrt
 make package/kernel/mac80211/clean
 make package/kernel/mac80211/prepare V=s
+make target/linux/clean
+make target/linux/prepare V=s
 ```
 
 Verify the patched ring sizes in `backports-*/drivers/net/wireless/ath/ath11k/dp.h`:

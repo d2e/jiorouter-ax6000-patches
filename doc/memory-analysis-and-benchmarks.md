@@ -67,3 +67,23 @@ Even after `999` + `mode 2`, active RAM is overwhelmingly kernel/firmware alloca
 - **Easy userland trim (~7–10 MiB):** Disabling/removing `transmission-daemon` (if unused on the router) and optional tools (`bluez`, `usbip`, `watchcat`).
 - **Aggressive ring reduction (~10–20 MiB):** Lowering `DP_RXDMA_BUF_RING_SIZE` below `2048` risks RX buffer starvation/packet drops at high `HE160` rates.
 - **Disabling one Wi-Fi radio (~30–50+ MiB):** Only realistic if running single-radio or wired-only (`ath11k_pci` unloaded).
+
+---
+
+## 4. Multi-Core IRQ Scaling & Live Network Benchmarks
+
+### A. EDMA Ethernet IRQ Offload (4-Stream Download, `192.168.1.1`)
+- **Before (default boot affinity):** `100%` of `rxdesc_20..23` + `txcmpl_12..15` (`20,147` interrupts in 5 s test) ran on `CPU0`; `CPU1–3` handled `0`.
+- **After (per-CPU affinity `0–3`):** Out of `23,790` EDMA interrupts (`67.06 MB` downloaded in `6.00 s` @ `89.4 Mbps` WAN-limited):
+  - `CPU0`: `51` (`0.2%`) — `rxdesc_20`: `30`, `txcmpl_12`: `21`
+  - `CPU1`: `19` (`0.1%`) — `rxdesc_21`: `11`, `txcmpl_13`: `8`
+  - `CPU2`: `15,224` (`64.0%`) — `rxdesc_22`: `8,660`, `txcmpl_14`: `6,564`
+  - `CPU3`: `8,496` (`35.7%`) — `rxdesc_23`: `8,487`, `txcmpl_15`: `9`
+  - **Result:** **`99.8%`** of EDMA interrupts offloaded off `CPU0`; total CPU busy **`2.9%`** (`cpu0: 6.1%`, `cpu1: 0.2%`, `cpu2: 5.0%`, `cpu3: 0.7%`); `NET_RX` SoftIRQs distributed across `CPU0` (`18,241`), `CPU2` (`20,838`), and `CPU3` (`8,750`).
+- **LAN RTT (`ping -c 20`):** `0.099 / 0.118 / 0.174 ms` (min/avg/max, `0.017 ms` mdev, `0%` loss).
+- **Post-test RAM:** `MemAvailable: 204,804 kB`, `Slab: 86,664 kB` (`SUnreclaim: 75,696 kB`).
+
+### B. Dual-Radio Test (`9928` with `radio0` `2.4 GHz` AP + `radio1` `5 GHz` STA Active)
+- `wbm2host-tx-completions-ring1..3` (`irq 50, 55, 56`) pinned to `effective_cpu = 0, 1, 2`
+- `reo2host-destination-ring1..4` (`irq 60–63`) pinned to `effective_cpu = 0, 1, 2, 3`
+- Dual-radio memory delta vs. `radio0` disabled: `MemAvailable: 194,100 kB` (`-212` kB), `SUnreclaim: 75,696 kB` (`+644` kB), `AnonPages: 7,192 kB` (`+732` kB).
