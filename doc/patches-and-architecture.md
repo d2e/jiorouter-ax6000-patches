@@ -1,5 +1,52 @@
 # Patches & Technical Architecture
 
+## Visual Architecture
+
+### 1. JioRouter AX6000 Memory & Data-Path Overview
+
+```mermaid
+flowchart TD
+    HW["512 MiB Physical RAM"] --> RES["81.1 MiB Boot Reserved + Kernel (45 MiB wcss Q6 DSP)"]
+    HW --> LINUX["431.9 MiB Visible to Linux (MemTotal: 442,228 kB)"]
+
+    LINUX --> WIFI["ath11k Radios (AHB IPQ9574 + PCIe QCN9074, FW mode 2)"]
+    LINUX --> KERNEL["Kernel & Networking (qcom_ppe, EDMA, tun.ko)"]
+    LINUX --> USER["User Space (procd, hostapd, wpa_supplicant, dnsmasq, Tailscale)"]
+
+    WIFI --> P999["Patch 999: dp.h Ring Reduction (2048 RXDMA / 256-512 Monitor)"]
+    P999 --> P961["Patch 961: alloc_skb kmalloc in dp_rx.c + ce.c"]
+    P961 --> SLAB["SUnreclaim Slab: 73.2 MiB (-55.2 MiB vs unpatched rings)"]
+
+    KERNEL --> TUN["kmod-tun: /dev/net/tun (53 KiB module)"]
+    TUN <--> USER
+
+    USER --> ZRAM["zram-swap + zsmalloc: /dev/zram0 (215 MiB compressed swap)"]
+    LINUX --> AVAIL["190.8 MiB MemAvailable (+55.6 MiB gained)"]
+```
+
+### 2. RX Buffer Allocation: Stock vs. PR #24254 vs. This Bundle (`961 + 999`)
+
+```mermaid
+flowchart LR
+    subgraph Stock["Stock ath11k (dev_alloc_skb)"]
+        S_DP["dp_rx.c RXDMA & Monitor Rings"] --> S_FRAG["Shared per-CPU 32 KB page_frag cache"]
+        S_CE["ce.c Control/WMI/HTT RX Pipes"] --> S_FRAG
+        S_OTHER["Other Kernel / Net Allocations"] --> S_FRAG
+        S_FRAG --> S_PIN["Cross-origin 32 KB Page Pinning (MemAvailable drains)"]
+    end
+
+    subgraph PR24254["OpenWrt PR #24254 (950 + 951)"]
+        P_DP["dp_rx.c RXDMA Rings (4096 stock size)"] --> P_PRIV["Per-Ring private page_frag_cache"]
+        P_CE["ce.c RX Pipes (unchanged)"] --> P_SHARED["Shared per-CPU page_frag cache"]
+    end
+
+    subgraph Bundle["This Repo (961 + 999)"]
+        B_DP["dp_rx.c Rings (999: 2048 RXDMA / 256-512 Monitor)"] --> B_KM["alloc_skb (independent kmalloc slab)"]
+        B_CE["ce.c RX Pipes (961: alloc_skb)"] --> B_KM
+        B_KM --> B_FREE["Independent Buffer Freeing + -55.2 MiB Steady Slab"]
+    end
+```
+
 ## 1. `961-wifi-ath11k-use-kmalloc-backed-skbs-for-rx-ring-buffers.patch`
 
 **Source:** Michael Phan (OpenWrt PR [#24713](https://github.com/openwrt/openwrt/pull/24713), `OPEN`)  
