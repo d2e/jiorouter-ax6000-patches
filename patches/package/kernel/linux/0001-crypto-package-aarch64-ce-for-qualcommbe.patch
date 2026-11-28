@@ -1,0 +1,28 @@
+diff --git a/package/kernel/linux/modules/crypto.mk b/package/kernel/linux/modules/crypto.mk
+index e50fdfbfd1..2e4b69ac4d 100644
+--- a/package/kernel/linux/modules/crypto.mk
++++ b/package/kernel/linux/modules/crypto.mk
+@@ -119,6 +119,7 @@ define KernelPackage/crypto-ccm/aarch64-ce
+ endef
+ 
+ KernelPackage/crypto-ccm/qualcommax=$(KernelPackage/crypto-ccm/aarch64-ce)
++KernelPackage/crypto-ccm/qualcommbe=$(KernelPackage/crypto-ccm/aarch64-ce)
+ 
+ $(eval $(call KernelPackage,crypto-ccm))
+ 
+@@ -195,6 +196,7 @@ define KernelPackage/crypto-ctr/aarch64-ce
+ endef
+ 
+ KernelPackage/crypto-ctr/qualcommax=$(KernelPackage/crypto-ctr/aarch64-ce)
++KernelPackage/crypto-ctr/qualcommbe=$(KernelPackage/crypto-ctr/aarch64-ce)
+ 
+ $(eval $(call KernelPackage,crypto-ctr))
+ 
+@@ -371,6 +373,7 @@ define KernelPackage/crypto-ghash/aarch64-ce
+ endef
+ 
+ KernelPackage/crypto-ghash/qualcommax=$(KernelPackage/crypto-ghash/aarch64-ce)
++KernelPackage/crypto-ghash/qualcommbe=$(KernelPackage/crypto-ghash/aarch64-ce)
+ 
+ $(eval $(call KernelPackage,crypto-ghash))
+ 

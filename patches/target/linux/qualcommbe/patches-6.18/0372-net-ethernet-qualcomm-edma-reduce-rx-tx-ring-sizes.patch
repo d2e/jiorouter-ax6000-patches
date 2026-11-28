@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Local Build <root@openwrt>
+Date: Sat, 28 Nov 2026 12:48:00 +0530
+Subject: [PATCH] net: ethernet: qualcomm: edma: reduce Rx and Tx ring sizes for 512 MiB devices
+
+The EDMA driver pre-allocates 2047 skbs for each of the 4 Rx fill rings
+(8,188 pre-filled Ethernet buffers) and 2048 descriptors across 24 Tx
+descriptor and 24 Tx completion rings. Halving EDMA_RX_RING_SIZE and
+EDMA_TX_RING_SIZE to 1024 keeps 4,092 pre-filled Rx buffers across 4
+cores (32x NAPI budget) while cutting ~10 MiB of pinned RX buffer memory
+on 512 MiB IPQ9554 routers.
+
+---
+ drivers/net/ethernet/qualcomm/ppe/edma_rx.h | 2 +-
+ drivers/net/ethernet/qualcomm/ppe/edma_tx.h | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_rx.h
+@@ -28,7 +28,7 @@
+ #define EDMA_RXDESC_SEC_DESC(R, i)	EDMA_GET_SDESC(R, i, \
+ 						struct edma_rxdesc_sec)
+ 
+-#define EDMA_RX_RING_SIZE	2048
++#define EDMA_RX_RING_SIZE	1024
+ 
+ #define EDMA_RX_RING_SIZE_MASK	(EDMA_RX_RING_SIZE - 1)
+ #define EDMA_RX_RING_ID_MASK		0x1F
+--- a/drivers/net/ethernet/qualcomm/ppe/edma_tx.h
++++ b/drivers/net/ethernet/qualcomm/ppe/edma_tx.h
+@@ -22,7 +22,7 @@
+ 			((((head) - (tail)) + \
+ 			(max)) & ((max) - 1)); })
+ 
+-#define EDMA_TX_RING_SIZE               2048
++#define EDMA_TX_RING_SIZE               1024
+ #define EDMA_TX_RING_SIZE_MASK		(EDMA_TX_RING_SIZE - 1)
+ 
+ /* Max segment processing capacity of HW for TSO. */
