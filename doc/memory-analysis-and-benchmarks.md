@@ -87,3 +87,8 @@ Even after `999` + `mode 2`, active RAM is overwhelmingly kernel/firmware alloca
 - `wbm2host-tx-completions-ring1..3` (`irq 50, 55, 56`) pinned to `effective_cpu = 0, 1, 2`
 - `reo2host-destination-ring1..4` (`irq 60–63`) pinned to `effective_cpu = 0, 1, 2, 3`
 - Dual-radio memory delta vs. `radio0` disabled: `MemAvailable: 194,100 kB` (`-212` kB), `SUnreclaim: 75,696 kB` (`+644` kB), `AnonPages: 7,192 kB` (`+732` kB).
+
+### C. EDMA Ring Reduction (`0372`), ARMv8 Crypto CE & RPS/Flowtable Validation (`192.168.1.1`)
+- **Memory (`free -k` / `/proc/meminfo`):** `MemAvailable` increased from `193,888` kB to **`240,892` kB** (`+47,004` kB / `+24.24%`), `MemFree` from `190,692` to **`221,684` kB** (`+30,992` kB), and `used` dropped from `197,432` to **`173,204` kB** (`-24,228` kB / `-12.27%`).
+- **CPU / IRQ (`iperf3 -c 192.168.0.51 -P 4 -t 8`):** Disabling `packet_steering` (`rps=0`, `xps=1/2/4/8`) and setting `flow_offloading_hw=0` (adding `phy1-sta0` to `flowtable ft`) reduced cross-CPU `IPI1` calls by **`-90.85%`** (`+309,133 → +28,270`, `-99.93%` on `CPU0`) and `softirq` jiffies by **`-16.92%`** (`1,359 → 1,129`) while preserving `848` Mbps upload / `933` Mbps download (`0` retries).
+- **Hardware Crypto (`/proc/crypto`):** `aes_ce_cipher`, `aes_ce_blk`, `aes_ce_ccm`, and `ghash_ce` active (`aes-ce` `250`, `cbc/ccm/ctr/gcm-aes-ce` `300`, `selftest: passed`).

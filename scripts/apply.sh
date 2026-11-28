@@ -32,6 +32,11 @@ for p in "$REPO_DIR"/patches/package/kernel/linux/*.patch; do
 	fi
 done
 
+if [ -d "$REPO_DIR/files" ]; then
+	mkdir -p "$OPENWRT_DIR/files"
+	cp -av "$REPO_DIR/files/." "$OPENWRT_DIR/files/"
+fi
+
 if [ "$MODE" = "--full-config" ]; then
 	cp "$REPO_DIR/config/qualcomm.diffconfig" "$OPENWRT_DIR/.config"
 else

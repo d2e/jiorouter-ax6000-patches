@@ -111,6 +111,10 @@ When `961` allocates pre-filled RXDMA and monitor status buffers from `kmalloc` 
   - Fixes `edma_tx_complete()` to wake `(txcmpl_ring - edma_ctx->txcmpl_rings) % num_possible_cpus()` instead of `smp_processor_id()`, preventing TX queue stalls when completions run on another core.
 - **`0371-net-ethernet-qualcomm-edma-spread-Tx-completion-ring-interrupts-over-cores.patch`** (`drivers/net/ethernet/qualcomm/ppe/edma.c`):
   - Companion patch pinning each `txcmpl_*` IRQ (`intr_txcmpl[i]`) to `cpumask_of(i % num_possible_cpus())` so both RX and TX Ethernet interrupts balance across `CPU0–3`.
+- **`0372-net-ethernet-qualcomm-edma-reduce-rx-tx-ring-sizes.patch`** (`drivers/net/ethernet/qualcomm/ppe/edma_rx.h`, `edma_tx.h`):
+  - Halves `EDMA_RX_RING_SIZE` and `EDMA_TX_RING_SIZE` (`2048 → 1024`), reducing pre-allocated Ethernet RX fill buffers across 4 cores from `8,188` to `4,092`.
+- **`0001-crypto-package-aarch64-ce-for-qualcommbe.patch`** (`package/kernel/linux/modules/crypto.mk`):
+  - Packages `aes-ce-cipher.ko`, `aes-ce-blk.ko`, `aes-ce-ccm.ko`, and `ghash-ce.ko` for `qualcommbe` (matching `qualcommax`), activating ARMv8 Cryptography Extensions (`aes-ce`, `ccm-aes-ce`, `gcm-aes-ce`) in `/proc/crypto`.
 
 ---
 
