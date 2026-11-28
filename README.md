@@ -43,6 +43,19 @@ Standalone kernel patches, config fragments, and deployment/observability script
 make -C /path/to/openwrt -j"$(nproc)"
 ```
 
+## Flashing / Uploading Firmware to the Router
+
+- **Existing OpenWrt (SSH):**
+  ```sh
+  IMG="openwrt-qualcommbe-ipq95xx-jiorouter_ax6000-jidu6j11-squashfs-sysupgrade.bin"
+  ssh root@192.168.1.1 "cat > /tmp/sysupgrade.bin && sha256sum /tmp/sysupgrade.bin && sysupgrade -T /tmp/sysupgrade.bin" < "$IMG"
+  ssh root@192.168.1.1 "sysupgrade /tmp/sysupgrade.bin"
+  ```
+- **Existing OpenWrt (LuCI Web UI):** **System → Backup / Flash Firmware → Flash new firmware image** → upload `*-squashfs-sysupgrade.bin`.
+- **First-time U-Boot (UART `115200 8N1` + TFTP):** boot `*-initramfs-uImage.itb` at `0x44000000` (`tftpboot 0x44000000 ... && bootm 0x44000000`), then transfer `*-squashfs-sysupgrade.bin` to `/tmp` and run `sysupgrade`.
+
+See [`doc/build-and-deployment.md`](doc/build-and-deployment.md) for full checksum, `sysupgrade`, and post-flash verification commands.
+
 ## Detailed Documentation
 
 - [`doc/patches-and-architecture.md`](doc/patches-and-architecture.md) — Visual Mermaid architecture, `961` vs. PR `#24254`, `999`, `9928`, EDMA `0368/0370/0371`, and upstream status
