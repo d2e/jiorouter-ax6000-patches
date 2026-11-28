@@ -92,3 +92,10 @@ Even after `999` + `mode 2`, active RAM is overwhelmingly kernel/firmware alloca
 - **Memory (`free -k` / `/proc/meminfo`):** `MemAvailable` increased from `193,888` kB to **`240,892` kB** (`+47,004` kB / `+24.24%`), `MemFree` from `190,692` to **`221,684` kB** (`+30,992` kB), and `used` dropped from `197,432` to **`173,204` kB** (`-24,228` kB / `-12.27%`).
 - **CPU / IRQ (`iperf3 -c 192.168.0.51 -P 4 -t 8`):** Disabling `packet_steering` (`rps=0`, `xps=1/2/4/8`) and setting `flow_offloading_hw=0` (adding `phy1-sta0` to `flowtable ft`) reduced cross-CPU `IPI1` calls by **`-90.85%`** (`+309,133 → +28,270`, `-99.93%` on `CPU0`) and `softirq` jiffies by **`-16.92%`** (`1,359 → 1,129`) while preserving `848` Mbps upload / `933` Mbps download (`0` retries).
 - **Hardware Crypto (`/proc/crypto`):** `aes_ce_cipher`, `aes_ce_blk`, `aes_ce_ccm`, and `ghash_ce` active (`aes-ce` `250`, `cbc/ccm/ctr/gcm-aes-ce` `300`, `selftest: passed`).
+- **Single-Core `tcrypt` Throughput (`1.488 GHz`, via `./scripts/test-crypto.sh root@192.168.1.1 --bench`):**
+  - `ecb-aes-ce` (`128-bit`, `4096 B`): `1,665.9` MB/s enc / `1,666.7` MB/s dec
+  - `cbc-aes-ce` (`128-bit`, `4096 B`): `801.5` MB/s enc / `1,570.9` MB/s dec
+  - `ctr-aes-ce` (`128-bit`, `4096 B`): `1,407.2` MB/s enc / `1,409.9` MB/s dec (`256-bit`: `1,120.6` / `1,119.0` MB/s)
+  - `xts-aes-ce` (`256-bit`, `4096 B`): `895.2` MB/s enc / `893.7` MB/s dec
+  - `gcm-aes-ce` (`128-bit`, `8192 B`): `839.0` MB/s enc / `834.3` MB/s dec (`256-bit`: `730.8` / `725.5` MB/s)
+  - `rfc4106-gcm-aes-ce` (`160-bit`, `8192 B`): `840.0` MB/s enc / `834.9` MB/s dec

@@ -16,7 +16,7 @@ Standalone kernel patches, config fragments, and deployment/observability script
 | **ARMv8 Crypto CE packaging** | [`patches/.../linux/0001-...patch`](patches/package/kernel/linux/0001-crypto-package-aarch64-ce-for-qualcommbe.patch) | Packages `aes-ce-{cipher,blk,ccm}.ko` and `ghash-ce.ko` in `crypto.mk` for `qualcommbe` (matching `qualcommax`) | OpenWrt packaging fix |
 | **Memory & VPN config fragment** | [`config/memory-bundle.diffconfig`](config/memory-bundle.diffconfig) | Enables `kmod-tun` (`tun.ko`), `kmod-zram`, and `zram-swap` | Package options in OpenWrt (off by default) |
 | **Full device diffconfig** | [`config/qualcomm.diffconfig`](config/qualcomm.diffconfig) | Full `qualcommbe/ipq95xx` `jidu6j11` profile (`wpad-mesh-mbedtls`, `BBR`, `CAKE`, `kmod-tun`, `zram-swap`) | Device support in PR [#26498](https://github.com/openwrt/openwrt/pull/26498) (`OPEN`) |
-| **Apply & observe scripts** | [`scripts/apply.sh`](scripts/apply.sh), [`scripts/observe.sh`](scripts/observe.sh) | Installs patches/config into OpenWrt and collects live router telemetry over SSH | — |
+| **Apply, observe & test scripts** | [`scripts/apply.sh`](scripts/apply.sh), [`scripts/observe.sh`](scripts/observe.sh), [`scripts/test-crypto.sh`](scripts/test-crypto.sh) | Installs patches/config, collects live telemetry, and validates ARMv8 CE crypto over SSH | — |
 
 ## Test Results (`JioRouter AX6000 JIDU6J11` @ `192.168.1.1`)
 
